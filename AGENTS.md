@@ -215,6 +215,19 @@ DoD: `GET /users/{id}/calendar?from&to` отдаёт дни с флагом вы
 17. `psql -tAc` печатает и результат, и `INSERT 0 1`, если команда не `select`. При подстановке id в JSON бери
     `select ... limit 1` или `head -1`, иначе тело запроса ломается.
 
+## Docker
+
+- `docker compose up -d` поднимает `daily_db` (postgres:16, порт 5434) и `daily_api` (порт 8081 → 8080 внутри).
+- Миграции применяются при старте контейнера; данные живут в томе `dailyapi_postgres_data`, `docker compose down`
+  их не трогает, `down -v` стирает.
+- Dockerfile — две стадии. Восстановление пакетов требует копирования ВСЕХ четырёх csproj до `dotnet restore`,
+  иначе restore падает на отсутствующих ProjectReference (это дефект шаблона Rider, а не сборки).
+- При старте в логах мелькает `libgssapi_krb5.so.2: cannot open shared object file` — Npgsql пробует Kerberos,
+  на работу не влияет.
+- В чистой базе нет пользователей, а `POST /users` закрыт `[Authorize]`, поэтому первого пользователя заводят
+  вручную: `insert into main.users (id, login, password) values (gen_random_uuid(), 'login', '<bcrypt-hash>')`.
+  Правильное решение — bootstrap-эндпоинт, который открыт только пока таблица users пуста (в плане).
+
 ## Команды
 
 ```
