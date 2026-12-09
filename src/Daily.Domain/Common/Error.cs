@@ -1,0 +1,85 @@
+namespace Daily.Domain.Common;
+
+public record Error(string Message, ErrorType ErrorType)
+{
+    public static Error None => new(string.Empty, ErrorType.None);
+
+    private static Error Validation(string message = "Invalid data format") => new(message, ErrorType.Validation);
+    private static Error NotFound(string message = "Resource not found") => new(message, ErrorType.NotFound);
+    private static Error BusinessRule(string message = "Broken business rule") => new(message, ErrorType.BusinessRule);
+    private static Error Conflict(string message = "Conflict data") => new(message, ErrorType.Conflict);
+    private static Error Internal(string message = "Something went wrong") => new(message, ErrorType.Internal);
+    private static Error Unavailable(string message = "Service Unavailable") => new(message, ErrorType.Unavailable);
+    private static Error Timeout(string message = "Gateway Timeout") => new(message, ErrorType.Timeout);
+
+    public static class User
+    {
+        public static Error EmptyId => Validation("User cannot have empty id");
+        public static Error EmptyLogin => Validation("User cannot have empty login");
+        public static Error LoginTooLong(int maxLength) => Validation($"Login cannot exceed {maxLength} characters");
+        public static Error EmptyPassword => Validation("User cannot have empty password");
+        public static Error PasswordTooLong(int maxLength) => Validation($"Password cannot exceed {maxLength} characters");
+        public static Error UserNotFound => NotFound("User not found");
+    }
+
+    public static class TaskType
+    {
+        public static Error EmptyId => Validation("Task type cannot have empty id");
+        public static Error EmptyTitle => Validation("Task type cannot have empty title");
+        public static Error TitleTooLong(int maxLength) => Validation($"Task type title cannot exceed {maxLength} characters");
+        public static Error TaskTypeNotFound => NotFound("Task type not found");
+    }
+
+    public static class Task
+    {
+        public static Error EmptyId => Validation("Task cannot have empty id");
+        public static Error EmptyTaskTypeId => Validation("Task cannot have empty task type id");
+        public static Error EmptyPerformerId => Validation("Task cannot have empty performer id");
+        public static Error EmptyCreatorId => Validation("Task cannot have empty creator id");
+        public static Error PriorityOutOfRange => Validation("Task priority must be between 1 and 5");
+        public static Error ComplexityOutOfRange => Validation("Task complexity must be between 1 and 5");
+        public static Error DescriptionTooLong(int maxLength) => Validation($"Task description cannot exceed {maxLength} characters");
+        public static Error CannotStart => BusinessRule("Task can be started only from new status");
+        public static Error CannotComplete => BusinessRule("Task can be completed only from in-progress status");
+        public static Error AlreadyCompleted => Conflict("Task is already completed");
+        public static Error CannotFreeze => BusinessRule("Completed task cannot be frozen");
+        public static Error CannotUnfreeze => BusinessRule("Only frozen task can be unfrozen");
+        public static Error EmptyCompletedById => Validation("Task cannot be completed without performer id");
+        public static Error CompletedAtInFuture => Validation("Completion date cannot be in future");
+        public static Error TaskNotFound => NotFound("Task not found");
+    }
+
+    public static class Schedule
+    {
+        public static Error EmptyUserId => Validation("Schedule cannot have empty user id");
+        public static Error WeekendTooShort => Validation("Weekend length must be at least 1 day");
+        public static Error JobDayNegative => Validation("Work phase length cannot be negative");
+        public static Error ScheduleNotFound => NotFound("Schedule not found");
+        public static Error EmptyDate => Validation("Exception date is required");
+        public static Error EmptyKind => Validation("Exception kind is required");
+        public static Error ExceptionExists => Conflict("Schedule exception for this date already exists");
+        public static Error ExceptionNotFound => NotFound("Schedule exception not found");
+        public static Error NoteTooLong(int maxLength) => Validation($"Exception note cannot exceed {maxLength} characters");
+    }
+
+    public static class Database
+    {
+        public static Error ConnectionFailed => Unavailable("Connection to server failed");
+        public static Error TimeoutGateway => Timeout("Timeout connection to server");
+        public static Error InternalServer => Internal("Internal Server Error");
+        public static Error NoCompleted => NotFound("The action could not be completed.");
+        public static Error Duplicate => Conflict("Record already exists");
+    }
+}
+
+public enum ErrorType
+{
+    None = 000,
+    Validation = 400,
+    NotFound = 404,
+    BusinessRule = 422,
+    Conflict = 409,
+    Unavailable = 503,
+    Internal = 500,
+    Timeout = 504
+}
