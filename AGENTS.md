@@ -224,9 +224,16 @@ DoD: `GET /users/{id}/calendar?from&to` отдаёт дни с флагом вы
   иначе restore падает на отсутствующих ProjectReference (это дефект шаблона Rider, а не сборки).
 - При старте в логах мелькает `libgssapi_krb5.so.2: cannot open shared object file` — Npgsql пробует Kerberos,
   на работу не влияет.
-- В чистой базе нет пользователей, а `POST /users` закрыт `[Authorize]`, поэтому первого пользователя заводят
-  вручную: `insert into main.users (id, login, password) values (gen_random_uuid(), 'login', '<bcrypt-hash>')`.
-  Правильное решение — bootstrap-эндпоинт, который открыт только пока таблица users пуста (в плане).
+- В чистой базе нет пользователей, а `POST /users` закрыт `[Authorize]`. Пользователей и пароли заводить
+  только через `tools/Daily.Tools`, руками в БД писать нельзя: `users.password` хранит bcrypt-хеш, а не пароль.
+  ```
+  DAILY_CONNECTION="Host=localhost;Port=5434;Database=daily;Username=daily_user;Password=daily_password" \
+    dotnet run --project tools/Daily.Tools -- create-user artem 1423
+  DAILY_CONNECTION=... dotnet run --project tools/Daily.Tools -- set-password artem 1423
+  dotnet run --project tools/Daily.Tools -- hash 1423
+  ```
+- Две базы: контейнерная (localhost:5434, daily_user) и та, что на 192.168.31.185. Это разные данные.
+  API из compose видит только контейнерную; правка во второй на работающее приложение не влияет.
 
 ## Клиент
 

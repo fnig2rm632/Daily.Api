@@ -1,3 +1,4 @@
+using BCrypt.Net;
 using Daily.Application.Interfaces.Security;
 
 namespace Daily.Infrastructure.Security;
@@ -13,6 +14,13 @@ public class BcryptPasswordHasher : IPasswordHasher
 
     public bool Verify(string password, string hash)
     {
-        return BCrypt.Net.BCrypt.Verify(password, hash);
+        try
+        {
+            return BCrypt.Net.BCrypt.Verify(password, hash);
+        }
+        catch (SaltParseException)
+        {
+            return false;
+        }
     }
 }
