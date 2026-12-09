@@ -28,6 +28,7 @@ public static class DependencyInjection
         services.AddScoped<IEarningQueryRepository, EarningQueryRepository>();
         services.AddScoped<IAccountTypeQueryRepository, AccountTypeQueryRepository>();
         services.AddScoped<IPayDayQueryRepository, PayDayQueryRepository>();
+        services.AddScoped<IStatsQueryRepository, StatsQueryRepository>();
         services.AddScoped<IUserCommandRepository, UserCommandRepository>();
         services.AddScoped<ITaskTypeCommandRepository, TaskTypeCommandRepository>();
         services.AddScoped<ITaskCommandRepository, TaskCommandRepository>();

@@ -96,6 +96,11 @@ public record Error(string Message, ErrorType ErrorType)
         public static Error PayDayNotFound => NotFound("Pay day not found");
     }
 
+    public static class Stats
+    {
+        public static Error InvalidGroupBy(string groupBy) => Validation($"Unknown grouping: {groupBy}");
+    }
+
     public static class Database
     {
         public static Error ConnectionFailed => Unavailable("Connection to server failed");
