@@ -77,6 +77,22 @@ public record Error(string Message, ErrorType ErrorType)
         public static Error PeriodTooLong(int maxDays) => Validation($"Period cannot exceed {maxDays} days");
     }
 
+    public static class Finance
+    {
+        public static Error EmptyTypeId => Validation("Finance entry cannot have empty type id");
+        public static Error EmptyUserId => Validation("Finance entry cannot have empty user id");
+        public static Error EmptyDate => Validation("Finance entry date is required");
+        public static Error CostNotPositive => Validation("Cost must be greater than zero");
+        public static Error DescriptionTooLong(int maxLength) => Validation($"Description cannot exceed {maxLength} characters");
+        public static Error EmptyTitle => Validation("Type title cannot be empty");
+        public static Error TitleTooLong(int maxLength) => Validation($"Type title cannot exceed {maxLength} characters");
+        public static Error TitleExists => Conflict("Type with this title already exists");
+        public static Error InUse => Conflict("Type is used by entries");
+        public static Error TypeNotFound => NotFound("Finance type not found");
+        public static Error EntryNotFound => NotFound("Finance entry not found");
+        public static Error InvalidGroupBy(string groupBy) => Validation($"Unknown grouping: {groupBy}");
+    }
+
     public static class Database
     {
         public static Error ConnectionFailed => Unavailable("Connection to server failed");
