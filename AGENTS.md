@@ -246,6 +246,15 @@ DoD: `GET /users/{id}/calendar?from&to` отдаёт дни с флагом вы
 - Авторизация клиента: HTTP Basic, base64(login:password) в `sessionStorage`. При переходе на cookie-сессию
   меняются только `src/api/http.ts` и `src/stores/auth.ts`.
 - Сборка: `npm run build` (vue-tsc + vite), output в `dist`.
+- Прод-раздача: `Dockerfile` в клиенте собирает статику на `node:22-alpine` и кладёт её в `nginx:alpine`,
+  `nginx.conf` раздаёт SPA с fallback на `index.html` и проксирует `/api/` на `api:8080`.
+  Образ собирается в репозитории клиента: `docker build -t daily-client:latest .`
+- В `compose.yaml` бэкенда есть сервис `web` (`daily-client:latest`, порт 80), он ходит в `api` по сети
+  `daily_network`. Адрес в локальной сети: `http://<lan-ip>/`, API снаружи доступен только через прокси.
+- Порты, опубликованные Docker (`80`, `8081`, `5434`), доступны из локальной сети даже при включённом
+  файрволе NixOS: Docker вставляет свои правила в обход `networking.firewall`. Процесс, запущенный на хосте
+  (например `vite` на 5174), так не пробивается — ему нужен `networking.firewall.allowedTCPPorts`
+  и `nixos-rebuild switch`. Поэтому наружу выставлен именно контейнер с nginx, а не дев-сервер.
 
 ## Команды
 

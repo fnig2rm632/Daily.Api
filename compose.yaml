@@ -36,6 +36,16 @@ services:
     networks:
       - daily_network
 
+  web:
+    image: daily-client:latest
+    container_name: daily_web
+    ports:
+      - "80:80"
+    depends_on:
+      - api
+    networks:
+      - daily_network
+
 networks:
   daily_network:
     driver: bridge
