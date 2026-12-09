@@ -28,7 +28,16 @@ public class GetFinanceSummaryQueryHandler(IExpenseQueryRepository repository, I
             return Error.Finance.InvalidGroupBy(request.GroupBy);
         }
 
-        var summary = await repository.GetSummary(request.From, request.To, groupBy, token);
+        var kind = request.Kind.ToLowerInvariant();
+
+        if (kind is not ("expense" or "earning"))
+        {
+            logger.LogWarning("Summary rejected: unknown kind {0}", request.Kind);
+
+            return Error.Finance.InvalidKind(request.Kind);
+        }
+
+        var summary = await repository.GetSummary(request.From, request.To, groupBy, kind, token);
 
         if (!summary.IsSuccess)
             logger.LogWarning("Summary not received: {0}", summary.Error.Message);

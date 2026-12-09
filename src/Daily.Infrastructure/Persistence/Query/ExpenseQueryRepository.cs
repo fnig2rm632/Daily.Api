@@ -64,31 +64,58 @@ public class ExpenseQueryRepository(NpgsqlConnection connection, ILogger<Expense
         }
     }
 
-    public async Task<Result<SummaryResponse>> GetSummary(DateOnly from, DateOnly to, string groupBy, CancellationToken token)
+    public async Task<Result<SummaryResponse>> GetSummary(
+        DateOnly from,
+        DateOnly to,
+        string groupBy,
+        string kind,
+        CancellationToken token)
     {
         try
         {
-            var sql = groupBy == "user"
-                ? """
-                  select u.login          as "Title",
-                         sum(e.cost)      as "Amount",
-                         count(*)         as "Count"
-                  from main.expense_logs e
-                  join main.users u on u.id = e.user_id
-                  where e.date between @from and @to
-                  group by u.login
-                  order by 2 desc
-                  """
-                : """
-                  select et.title         as "Title",
-                         sum(e.cost)      as "Amount",
-                         count(*)         as "Count"
-                  from main.expense_logs e
-                  join main.expense_types et on et.id = e.expense_type_id
-                  where e.date between @from and @to
-                  group by et.title
-                  order by 2 desc
-                  """;
+            var sql = (groupBy, kind) switch
+            {
+                ("user", "earning") => """
+                                       select u.login as "Title",
+                                              sum(e.cost) as "Amount",
+                                              count(*) as "Count"
+                                       from main.earning_logs e
+                                       join main.users u on u.id = e.user_id
+                                       where e.date between @from and @to
+                                       group by u.login
+                                       order by 2 desc
+                                       """,
+                ("category", "earning") => """
+                                           select et.title as "Title",
+                                                  sum(e.cost) as "Amount",
+                                                  count(*) as "Count"
+                                           from main.earning_logs e
+                                           join main.earning_types et on et.id = e.earning_type_id
+                                           where e.date between @from and @to
+                                           group by et.title
+                                           order by 2 desc
+                                           """,
+                ("user", "expense") => """
+                                       select u.login as "Title",
+                                              sum(e.cost) as "Amount",
+                                              count(*) as "Count"
+                                       from main.expense_logs e
+                                       join main.users u on u.id = e.user_id
+                                       where e.date between @from and @to
+                                       group by u.login
+                                       order by 2 desc
+                                       """,
+                _ => """
+                     select et.title as "Title",
+                            sum(e.cost) as "Amount",
+                            count(*) as "Count"
+                     from main.expense_logs e
+                     join main.expense_types et on et.id = e.expense_type_id
+                     where e.date between @from and @to
+                     group by et.title
+                     order by 2 desc
+                     """
+            };
 
             var command = new CommandDefinition(sql, new { from, to }, cancellationToken: token);
 

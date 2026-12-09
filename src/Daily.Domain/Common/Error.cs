@@ -91,6 +91,9 @@ public record Error(string Message, ErrorType ErrorType)
         public static Error TypeNotFound => NotFound("Finance type not found");
         public static Error EntryNotFound => NotFound("Finance entry not found");
         public static Error InvalidGroupBy(string groupBy) => Validation($"Unknown grouping: {groupBy}");
+        public static Error InvalidKind(string kind) => Validation($"Unknown finance kind: {kind}");
+        public static Error AmountNegative => Validation("Amount cannot be negative");
+        public static Error PayDayNotFound => NotFound("Pay day not found");
     }
 
     public static class Database

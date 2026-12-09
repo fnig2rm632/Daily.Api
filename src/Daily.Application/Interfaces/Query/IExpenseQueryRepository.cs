@@ -7,5 +7,5 @@ namespace Daily.Application.Interfaces.Query;
 public interface IExpenseQueryRepository
 {
     Task<Result<List<ExpenseResponse>>> GetList(ExpenseFilter filter, CancellationToken token);
-    Task<Result<SummaryResponse>> GetSummary(DateOnly from, DateOnly to, string groupBy, CancellationToken token);
+    Task<Result<SummaryResponse>> GetSummary(DateOnly from, DateOnly to, string groupBy, string kind, CancellationToken token);
 }

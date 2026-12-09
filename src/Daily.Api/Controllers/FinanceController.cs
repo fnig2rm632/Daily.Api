@@ -20,13 +20,14 @@ public class FinanceController(IMediator mediator) : BaseController
         [FromQuery] DateOnly? from,
         [FromQuery] DateOnly? to,
         [FromQuery] string groupBy = "category",
+        [FromQuery] string kind = "expense",
         CancellationToken token = default)
     {
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         var start = from ?? new DateOnly(today.Year, today.Month, 1);
         var end = to ?? start.AddMonths(1).AddDays(-1);
 
-        var response = await mediator.Send(new GetFinanceSummaryQuery(start, end, groupBy), token);
+        var response = await mediator.Send(new GetFinanceSummaryQuery(start, end, groupBy, kind), token);
 
         return HandleResult(response);
     }

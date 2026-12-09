@@ -24,12 +24,20 @@ public static class DependencyInjection
         services.AddScoped<IScheduleQueryRepository, ScheduleQueryRepository>();
         services.AddScoped<IExpenseTypeQueryRepository, ExpenseTypeQueryRepository>();
         services.AddScoped<IExpenseQueryRepository, ExpenseQueryRepository>();
+        services.AddScoped<IEarningTypeQueryRepository, EarningTypeQueryRepository>();
+        services.AddScoped<IEarningQueryRepository, EarningQueryRepository>();
+        services.AddScoped<IAccountTypeQueryRepository, AccountTypeQueryRepository>();
+        services.AddScoped<IPayDayQueryRepository, PayDayQueryRepository>();
         services.AddScoped<IUserCommandRepository, UserCommandRepository>();
         services.AddScoped<ITaskTypeCommandRepository, TaskTypeCommandRepository>();
         services.AddScoped<ITaskCommandRepository, TaskCommandRepository>();
         services.AddScoped<IScheduleCommandRepository, ScheduleCommandRepository>();
         services.AddScoped<IExpenseTypeCommandRepository, ExpenseTypeCommandRepository>();
         services.AddScoped<IExpenseCommandRepository, ExpenseCommandRepository>();
+        services.AddScoped<IEarningTypeCommandRepository, EarningTypeCommandRepository>();
+        services.AddScoped<IEarningCommandRepository, EarningCommandRepository>();
+        services.AddScoped<IAccountTypeCommandRepository, AccountTypeCommandRepository>();
+        services.AddScoped<IPayDayCommandRepository, PayDayCommandRepository>();
 
         services.AddSingleton<IPasswordHasher, BcryptPasswordHasher>();
 

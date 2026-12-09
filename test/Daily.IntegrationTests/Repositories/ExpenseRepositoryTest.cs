@@ -75,7 +75,7 @@ public class ExpenseRepositoryTest(TestInfrastructureFixture fixture)
         await command.Add(ExpenseLog.Create(Date, typeId, userId, 300m).Value!, CancellationToken.None);
         await command.Add(ExpenseLog.Create(Date, typeId, userId, 200m).Value!, CancellationToken.None);
 
-        var summary = await query.GetSummary(Date, Date, "category", CancellationToken.None);
+        var summary = await query.GetSummary(Date, Date, "category", "expense", CancellationToken.None);
 
         Assert.True(summary.IsSuccess);
         var group = summary.Value!.Groups.Single(item => item.Title == title);
@@ -96,7 +96,7 @@ public class ExpenseRepositoryTest(TestInfrastructureFixture fixture)
 
         await command.Add(ExpenseLog.Create(Date, typeId, userId, 400m).Value!, CancellationToken.None);
 
-        var summary = await query.GetSummary(Date, Date, "user", CancellationToken.None);
+        var summary = await query.GetSummary(Date, Date, "user", "expense", CancellationToken.None);
 
         Assert.True(summary.IsSuccess);
         var group = summary.Value!.Groups.Single(item => item.Title == login);
