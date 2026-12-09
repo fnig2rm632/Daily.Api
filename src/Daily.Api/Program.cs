@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Daily.Api;
 using Daily.Application;
 using Daily.Domain;
@@ -11,7 +13,9 @@ builder.Services.AddApplication();
 builder.Services.AddDomain();
 builder.Services.AddApi();
 builder.Services.AddOpenApi();
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.KebabCaseLower)));
 
 var app = builder.Build();
 
