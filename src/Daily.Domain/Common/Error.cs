@@ -60,6 +60,7 @@ public record Error(string Message, ErrorType ErrorType)
         public static Error ScheduleNotFound => NotFound("Schedule not found");
         public static Error EmptyDate => Validation("Exception date is required");
         public static Error EmptyKind => Validation("Exception kind is required");
+        public static Error InvalidKind(string kind) => Validation($"Unknown exception kind: {kind}");
         public static Error ExceptionExists => Conflict("Schedule exception for this date already exists");
         public static Error ExceptionNotFound => NotFound("Schedule exception not found");
         public static Error NoteTooLong(int maxLength) => Validation($"Exception note cannot exceed {maxLength} characters");
@@ -70,7 +71,8 @@ public record Error(string Message, ErrorType ErrorType)
         public static Error InvalidPage => Validation("Page must be greater than zero");
         public static Error InvalidPageSize(int maxPageSize) => Validation($"Page size must be between 1 and {maxPageSize}");
         public static Error InvalidStatus(string status) => Validation($"Unknown status: {status}");
-        public static Error InvalidDateRange => Validation("Due from cannot be greater than due to");
+        public static Error InvalidDateRange => Validation("Start date cannot be greater than end date");
+        public static Error PeriodTooLong(int maxDays) => Validation($"Period cannot exceed {maxDays} days");
     }
 
     public static class Database

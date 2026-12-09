@@ -33,7 +33,8 @@ xUnit 2.9.3, Testcontainers.PostgreSql 4.15.0.
 7. Хендлеры тонкие: проверка входа → вызов репозитория → лог (warning на ошибку, information на успех) → возврат.
 8. Контроллеры наследуют `BaseController` и возвращают `HandleResult(...)`, статусы маппятся из `ErrorType`.
 9. Типы: DateTime для timestamptz, DateOnly для date, decimal для numeric(12,2).
-10. Коммиты делает пользователь. Агент готовит изменения и stage, но `git commit` не выполняет без просьбы.
+10. Коммиты делает агент сам, по одному на завершённую фазу или логический кусок. Формат сообщения:
+    `feat: ...`, `fix: ...`, `test: ...`, в теле — что и зачем. Пользователь это разрешил и может отменить.
 
 ## Структура
 
@@ -105,10 +106,17 @@ DoD: полный цикл задачи через API, `complete_at` и `comple
 
 ### Фаза 3 — расписание
 
-- [ ] `ScheduleQueryRepository`: GetSchedule, GetExceptions, GetCalendar(from,to) через `generate_series` + `is_day_off`
-- [ ] `ScheduleCommandRepository`: UpsertSchedule, AddException, DeleteException
-- [ ] CQRS + `ScheduleController`
-- [ ] тест: `IsDayOff` в домене и `main.is_day_off` в БД дают одинаковый результат на 60 днях для 2/2 и 5/2
+- [x] `ScheduleQueryRepository`: GetSchedule, GetExceptions, GetCalendar через `generate_series` + `is_day_off`
+- [x] `ScheduleCommandRepository`: UpsertSchedule, AddException, DeleteException
+- [x] CQRS + маршруты в `UsersController` (`/users/{id}/schedule`, `/calendar`, `/exceptions`)
+- [x] тест паритета: домен и `main.is_day_off` совпадают на 60 днях для 2/2, 5/2 и 3/1
+
+Замечания по поведению:
+- `PUT /users/{id}/schedule` — upsert по паре `(user_id, start_date)`. Смена цикла с новой датой начала создаёт
+  новую строку, и функция БД берёт последнюю с `start_date <= даты`, то есть история графика сохраняется.
+- `GET /users/{id}/calendar` отдаёт каждый день с `dayOff` и `source` = `cycle` или `exception`.
+- Период календаря ограничен 366 днями (`Error.Common.PeriodTooLong`).
+- `kind` исключения: `work` или `off`, ничего больше не принимается.
 
 DoD: `GET /users/{id}/calendar?from&to` отдаёт дни с флагом выходного, исключения перекрывают цикл.
 
@@ -173,6 +181,9 @@ DoD: `GET /users/{id}/calendar?from&to` отдаёт дни с флагом вы
     старую `Daily.Infrastructure.dll` из папки Api и ведёт себя как «исправление не применилось».
 14. `Update` по сущности с `Id = 0` (создана в памяти, не перезагружена из БД) обновляет ноль строк и даёт
     «Task not found». В тестах и хендлерах загружай через `GetForUpdate`.
+15. Параметр метода `exception` конфликтует с переменной в `catch (PostgresException exception)`: внутри catch
+    имя начинает означать исключение, а не сущность. Называй параметр `scheduleException`, а ловушки — по типу
+    (`npgsqlException`, `postgresException`).
 
 ## Команды
 

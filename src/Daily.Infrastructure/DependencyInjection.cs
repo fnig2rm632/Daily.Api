@@ -21,9 +21,11 @@ public static class DependencyInjection
         services.AddScoped<IUserQueryRepository, UserQueryRepository>();
         services.AddScoped<ITaskTypeQueryRepository, TaskTypeQueryRepository>();
         services.AddScoped<ITaskQueryRepository, TaskQueryRepository>();
+        services.AddScoped<IScheduleQueryRepository, ScheduleQueryRepository>();
         services.AddScoped<IUserCommandRepository, UserCommandRepository>();
         services.AddScoped<ITaskTypeCommandRepository, TaskTypeCommandRepository>();
         services.AddScoped<ITaskCommandRepository, TaskCommandRepository>();
+        services.AddScoped<IScheduleCommandRepository, ScheduleCommandRepository>();
 
         services.AddSingleton<IPasswordHasher, BcryptPasswordHasher>();
 
