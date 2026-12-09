@@ -228,6 +228,18 @@ DoD: `GET /users/{id}/calendar?from&to` отдаёт дни с флагом вы
   вручную: `insert into main.users (id, login, password) values (gen_random_uuid(), 'login', '<bcrypt-hash>')`.
   Правильное решение — bootstrap-эндпоинт, который открыт только пока таблица users пуста (в плане).
 
+## Клиент
+
+- Веб-клиент живёт отдельным репозиторием: `/home/serafim/RustroverProjects/daily-client`.
+- Стек как в `ecommerce-client`: Vue 3.5, TypeScript 6, Vite 8, Pinia 4, vue-router 5, тёмная тема (#282828),
+  свои CSS-переменные, без UI-библиотеки. Сервисы в `src/services`, типы в `src/api/types.ts`,
+  запросы через `src/api/http.ts`.
+- Дев-сервер: `npm run dev` → `http://localhost:5174`, прокси `/api` на `http://localhost:8081`
+  (поднятый через compose бэкенд). Другой адрес — переменная `VITE_API_TARGET`.
+- Авторизация клиента: HTTP Basic, base64(login:password) в `sessionStorage`. При переходе на cookie-сессию
+  меняются только `src/api/http.ts` и `src/stores/auth.ts`.
+- Сборка: `npm run build` (vue-tsc + vite), output в `dist`.
+
 ## Команды
 
 ```
