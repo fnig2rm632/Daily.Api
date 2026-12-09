@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Mvc;
 namespace Daily.Api.Controllers;
 
 [ApiController]
-[Route("api/[controller]/[action]")]
 public class BaseController : ControllerBase
 {
     protected ActionResult HandleResult<T>(Result<T> result)

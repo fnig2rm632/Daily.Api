@@ -1,0 +1,191 @@
+# AGENTS.md
+
+Файл читается агентом при каждом запуске в этом репозитории. Здесь правила работы и план,
+чтобы не переизобретать конвенции и не спорить заново о принятых решениях.
+
+Обновлён: 2026-12-09
+
+## Проект
+
+Приложение для ведения домашних дел вдвоём: у двоих не совпадают выходные (цикл 2/2, 5/2),
+задачи назначаются и закрываются с подтверждением партнёра, ведётся учёт личных и общих денег.
+Потребители: Telegram-бот и веб-сайт.
+
+Бэкенд: ASP.NET Core, .NET 10, PostgreSQL 16 (сервер 192.168.31.185, база daily, схема main).
+
+## Стек и версии
+
+MediatR 14.2.0, Dapper 2.1.86, Npgsql 10.0.0, dbup-postgresql 5.0.40, Scalar.AspNetCore 2.17.3,
+xUnit 2.9.3, Testcontainers.PostgreSql 4.15.0.
+
+## Жёсткие правила кода
+
+1. Никаких комментариев в коде. Ни объяснительных, ни заглушек, ни TODO.
+2. File-scoped namespaces, primary constructors, sealed-сущности, `var` везде, где тип очевиден.
+3. Сущность: приватные конструкторы, фабрика `static Create(...)` → `Result<T>`, изменение состояния
+   только методами, возвращающими `Result`. Публичных сеттеров нет.
+4. Валидация живёт в домене. Репозиторий не валидирует, он только читает и пишет.
+5. Репозитории возвращают `Result`/`Result<T>` и ловят три исключения по порядку:
+   `NpgsqlException` → `Error.Database.ConnectionFailed`, `TimeoutException` → `Error.Database.TimeoutGateway`,
+   `Exception` → `Error.Database.InternalServer` (с логированием исключения).
+6. SQL: явный список колонок, никогда `select *`. Алиасы для snake_case в PascalCase.
+   Строковый uuid приводить `@id::uuid`. Массивы передавать через `DynamicParameters` и `= any(@x)`.
+7. Хендлеры тонкие: проверка входа → вызов репозитория → лог (warning на ошибку, information на успех) → возврат.
+8. Контроллеры наследуют `BaseController` и возвращают `HandleResult(...)`, статусы маппятся из `ErrorType`.
+9. Типы: DateTime для timestamptz, DateOnly для date, decimal для numeric(12,2).
+10. Коммиты делает пользователь. Агент готовит изменения и stage, но `git commit` не выполняет без просьбы.
+
+## Структура
+
+```
+src/Daily.Domain/Common      Entity, Result, ResultT, Error, ValueObject
+src/Daily.Domain/Entities    User, HomeTask, TaskType, UserSchedule, ScheduleException, enum StatusType, enum ExceptionKind
+src/Daily.Application        CQRS/{Queries,Commands,Responses}, Interfaces/{Query,Command}
+src/Daily.Infrastructure     Persistence/{Query,Command}, Data/{DatabaseInitializer, Migration}
+src/Daily.Api                Controllers, Program, DependencyInjection
+test/Daily.UnitTests         домен
+test/Daily.IntegrationTests  репозитории на Testcontainers
+```
+
+Сущность задачи называется `HomeTask`, потому что `Task` конфликтует с `System.Threading.Tasks.Task`.
+Таблица при этом `tasks`. В Responses имена обычные: `TaskResponse`.
+
+## База
+
+- Схема `main`, журнал миграций DbUp — в `public.schemaversions`.
+- Строка подключения: `...;Search Path=main,public`. Только `main` ломает DbUp: он не может создать
+  журнал, пока схемы нет.
+- Миграции: `ScriptNNNN_Name.sql` в `src/Daily.Infrastructure/Data/Migration`, EmbeddedResource,
+  только вперёд, уже применённые файлы не редактируются.
+- `users.id` — uuid, генерируется в домене (`Guid.NewGuid()`), в БД есть default на случай ручных вставок.
+- Остальные id — `bigint generated always as identity`; вставка без id, id возвращается `returning id`,
+  репозиторий отдаёт `Result<long>`.
+- Статусы: `status_types` 1 new, 2 in-progress, 3 complete, 4 frozen — совпадает с enum `StatusType`.
+- Выходные: `user_schedules(user_id, start_date, weekend_day, job_day)` — длины фаз цикла, `start_date`
+  это первый день рабочей фазы. `schedule_exceptions(user_id, date, kind)` перекрывает цикл.
+- Расчёт выходного есть в двух местах: домен (`UserSchedule.IsDayOff`) и БД (`main.is_day_off`).
+  Расхождение — баг. Меняешь формулу — меняй обе и проверяй тестом.
+
+## План
+
+### Фаза 0 — фундамент
+
+- [x] solution, четыре слоя, миграции 0001/0002, gitignore, compose
+- [x] домен: Common, User, TaskType, HomeTask, UserSchedule, ScheduleException, enums
+- [x] тесты домена (23 unit) и smoke-тест инфраструктуры на Testcontainers
+- [ ] первый коммит (за пользователем)
+
+### Фаза 1 — справочники и пользователи
+
+- [x] `UserQueryRepository`: GetById, GetByLogin, GetAll, GetForUpdate
+- [x] `UserCommandRepository`: Add, Update (login + password hash)
+- [x] `TaskTypeQueryRepository`, `TaskTypeCommandRepository` (Delete с проверкой использования)
+- [x] CQRS: GetUser, GetUsers, CreateUser, RenameUser, ChangePassword, GetTaskType, GetTaskTypes, CreateTaskType, RenameTaskType, DeleteTaskType
+- [x] `UsersController`, `TaskTypesController`
+- [x] интеграционные тесты на репозитории (11 штук вместе со smoke)
+
+DoD: в Scalar видны users и task-types, интеграционные тесты зелёные, ошибки 400/404 отдают текст домена.
+
+### Фаза 2 — задачи (главный срез)
+
+- [x] `TaskQueryRepository`: GetById, GetList с фильтрами и пагинацией, GetForUpdate
+- [x] `TaskCommandRepository`: Add → Result<long>, Update, Delete
+- [x] фильтр-DTO: performerId, creatorId, status[], taskTypeId[], dueFrom, dueTo, overdue, priority, complexity, search, sort, page, pageSize
+- [x] CQRS: GetTask, GetTasks, CreateTask, UpdateTask, AssignTask, StartTask, CompleteTask, FreezeTask, UnfreezeTask, DeleteTask
+- [x] `TasksController`
+- [x] интеграция: полный цикл, фильтры, сортировка, пагинация, 8 тестов репозитория
+
+Замечания по поведению:
+- Закрытая задача неизменяема: PATCH, assign и смена типа дают 409. Переоткрытия нет по дизайну.
+- `creatorId` при создании и `completedBy` при завершении пока приходят в теле, потому что auth ещё нет.
+  В фазе 4 оба поля берутся из токена, из контракта они уходят.
+- Список `/tasks` отдаёт конверт `{items, page, pageSize, total}`.
+
+DoD: полный цикл задачи через API, `complete_at` и `completed_by` заполняются только через `/complete`.
+
+### Фаза 3 — расписание
+
+- [ ] `ScheduleQueryRepository`: GetSchedule, GetExceptions, GetCalendar(from,to) через `generate_series` + `is_day_off`
+- [ ] `ScheduleCommandRepository`: UpsertSchedule, AddException, DeleteException
+- [ ] CQRS + `ScheduleController`
+- [ ] тест: `IsDayOff` в домене и `main.is_day_off` в БД дают одинаковый результат на 60 днях для 2/2 и 5/2
+
+DoD: `GET /users/{id}/calendar?from&to` отдаёт дни с флагом выходного, исключения перекрывают цикл.
+
+### Фаза 4 — аутентификация (после решения)
+
+- [ ] хеширование пароля (BCrypt.Net-Next), PasswordHasher в Infrastructure
+- [ ] LoginCommand, токен JWT (HS256, 2 пользователя), claims: sub, login
+- [ ] JwtBearer в `AddApi`, `[Authorize]` на всех контроллерах кроме auth и health
+- [ ] текущий пользователь из claims, а не из тела запроса
+
+### Фаза 5 — финансы
+
+- [ ] типы расходов/доходов/счетов: CRUD
+- [ ] expense_logs, earning_logs, pay_days: CRUD + фильтры по периоду
+- [ ] сводка: суммы по категориям и по пользователям за период
+
+### Фаза 6 — отчёты и сайт
+
+- [ ] нагрузка по исполнителям за период (сумма complexity и количество)
+- [ ] долги/балансы, если появится модель разделения расходов
+- [ ] веб-клиент на Vue 3, бот на Telegram
+
+## Принятые решения
+
+- Формат API: вариант B — ресурсные пути (`GET/POST/PATCH/DELETE /api/v1/<plural>`), без глаголов
+  create/update/delete в URL. Смена статуса задачи — POST-подресурсами (`/tasks/{id}/start`), потому что
+  `PATCH {status}` позволяет обойти правила перехода.
+- `BaseController` больше не задаёт маршрут; каждый контроллер объявляет свой `[Route("api/v1/...")]`.
+- Пароли: bcrypt (BCrypt.Net-Next, work factor 11) в `BcryptPasswordHasher`, в `users.password` лежит хеш.
+- Конверт списка только там, где есть пагинация (tasks, expenses, calendar). Справочники и users — простой массив.
+
+## Открытые вопросы и дефолты
+
+| Вопрос | Решение по умолчанию |
+|---|---|
+| Auth сейчас или после ядра | после ядра, фаза 4 |
+| Формат списков | массив для справочников, `{items, page, pageSize, total}` для пагинируемых |
+| Формат ошибок | строка сообщения как в `BaseController`, ProblemDetails позже |
+| `created_at/updated_at` | пока нет; при добавлении — миграция 0003, не правка 0001 |
+| Фильтр статусов | повторяющийся параметр `status=new&status=in-progress` |
+| Сортировка | `sort=dueDate:asc,priority:desc`, whitelist полей |
+| `frozen` | замороженная задача, не отменённая |
+
+## Грабли, уже пойманные
+
+1. `Search Path=main` без `public` — DbUp падает на создании журнала.
+2. `Task` как имя класса — конфликт с `System.Threading.Tasks.Task`. Используем `HomeTask`.
+3. `desc` — зарезервированное слово, колонка называется `description`.
+4. `sum` как имя колонки работает, но в запросах лучше алиасить: `sum as amount`.
+5. `StatusType` (enum) и `status_id` (smallint): Dapper не сопоставит автоматически, нужен `status_id::int as "Status"` и явное приведение.
+6. `ExceptionKind` хранится текстом (`work`/`off`), маппинг в репозитории.
+7. `numeric(12,2)` → `decimal`, не double.
+8. Проверки в БД (check) — последняя линия обороны, не источник 400. Домен должен отдавать ошибку раньше.
+9. NU1903: транзитивный `Microsoft.OpenApi 2.0.0` уязвим, как и в Remby. Лечится явной ссылкой на пропатченную версию.
+10. Имя сущности и имя неймспейса конфликтуют: внутри `Daily.Application.CQRS.Commands.User.*` слово `User`
+    разрешается в неймспейс, а не в сущность. Лечится алиасом `using UserEntity = Daily.Domain.Entities.User;`.
+    То же для TaskType. Затрагивает все команды/запросы, названные как сущность.
+11. `Result` и `Result<T>` не конвертируются друг в друга: из `Result` в `Result<T>` возвращается только `added.Error`.
+12. Dapper не маппит snake_case сам: свойства DTO и сущностей заполняются только через алиасы `as "Property"`.
+    Симптом: `Id` приходит, а `TaskTypeId` = 0, и домен падает на валидации «empty task type id».
+13. После правки Infrastructure пересобирай solution, а не только тесты: `dotnet run --no-build` поднимает
+    старую `Daily.Infrastructure.dll` из папки Api и ведёт себя как «исправление не применилось».
+14. `Update` по сущности с `Id = 0` (создана в памяти, не перезагружена из БД) обновляет ноль строк и даёт
+    «Task not found». В тестах и хендлерах загружай через `GetForUpdate`.
+
+## Команды
+
+```
+dotnet build Daily.Api.slnx
+dotnet test test/Daily.UnitTests --nologo
+dotnet test test/Daily.IntegrationTests --nologo
+dotnet run --project src/Daily.Api/Daily.Api.csproj
+```
+
+Проверка миграций:
+
+```
+PGPASSWORD=postgres psql -h 192.168.31.185 -U postgres -d daily \
+  -c "select scriptname from public.schemaversions" -c "\dt main.*"
+```

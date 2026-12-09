@@ -19,6 +19,7 @@ public record Error(string Message, ErrorType ErrorType)
         public static Error LoginTooLong(int maxLength) => Validation($"Login cannot exceed {maxLength} characters");
         public static Error EmptyPassword => Validation("User cannot have empty password");
         public static Error PasswordTooLong(int maxLength) => Validation($"Password cannot exceed {maxLength} characters");
+        public static Error LoginExists => Conflict("User with this login already exists");
         public static Error UserNotFound => NotFound("User not found");
     }
 
@@ -27,6 +28,8 @@ public record Error(string Message, ErrorType ErrorType)
         public static Error EmptyId => Validation("Task type cannot have empty id");
         public static Error EmptyTitle => Validation("Task type cannot have empty title");
         public static Error TitleTooLong(int maxLength) => Validation($"Task type title cannot exceed {maxLength} characters");
+        public static Error TitleExists => Conflict("Task type with this title already exists");
+        public static Error InUse => Conflict("Task type is used by tasks");
         public static Error TaskTypeNotFound => NotFound("Task type not found");
     }
 
@@ -60,6 +63,14 @@ public record Error(string Message, ErrorType ErrorType)
         public static Error ExceptionExists => Conflict("Schedule exception for this date already exists");
         public static Error ExceptionNotFound => NotFound("Schedule exception not found");
         public static Error NoteTooLong(int maxLength) => Validation($"Exception note cannot exceed {maxLength} characters");
+    }
+
+    public static class Common
+    {
+        public static Error InvalidPage => Validation("Page must be greater than zero");
+        public static Error InvalidPageSize(int maxPageSize) => Validation($"Page size must be between 1 and {maxPageSize}");
+        public static Error InvalidStatus(string status) => Validation($"Unknown status: {status}");
+        public static Error InvalidDateRange => Validation("Due from cannot be greater than due to");
     }
 
     public static class Database

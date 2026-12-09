@@ -1,6 +1,12 @@
+using Daily.Application.Interfaces.Command;
+using Daily.Application.Interfaces.Query;
+using Daily.Application.Interfaces.Security;
+using Daily.Infrastructure.Data;
+using Daily.Infrastructure.Persistence.Command;
+using Daily.Infrastructure.Persistence.Query;
+using Daily.Infrastructure.Security;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Daily.Infrastructure.Data;
 using Npgsql;
 
 namespace Daily.Infrastructure;
@@ -11,6 +17,15 @@ public static class DependencyInjection
     {
         services.AddScoped<NpgsqlConnection>(_ =>
             new NpgsqlConnection(configuration.GetConnectionString("DefaultConnection")));
+
+        services.AddScoped<IUserQueryRepository, UserQueryRepository>();
+        services.AddScoped<ITaskTypeQueryRepository, TaskTypeQueryRepository>();
+        services.AddScoped<ITaskQueryRepository, TaskQueryRepository>();
+        services.AddScoped<IUserCommandRepository, UserCommandRepository>();
+        services.AddScoped<ITaskTypeCommandRepository, TaskTypeCommandRepository>();
+        services.AddScoped<ITaskCommandRepository, TaskCommandRepository>();
+
+        services.AddSingleton<IPasswordHasher, BcryptPasswordHasher>();
 
         DatabaseInitializer.Initialize(configuration);
 
