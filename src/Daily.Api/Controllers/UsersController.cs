@@ -14,11 +14,13 @@ using Daily.Application.CQRS.Queries.User.GetUser;
 using Daily.Application.CQRS.Queries.User.GetUsers;
 using Daily.Application.CQRS.Responses.User;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Daily.Api.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/v1/users")]
 [Produces("application/json")]
 public class UsersController(IMediator mediator) : BaseController

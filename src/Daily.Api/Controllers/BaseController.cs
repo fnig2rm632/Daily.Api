@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Daily.Domain.Common;
 using Microsoft.AspNetCore.Mvc;
 
@@ -20,8 +21,16 @@ public class BaseController : ControllerBase
             : MapError(result.Error);
     }
 
+    protected Guid CurrentUserId()
+    {
+        var value = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        return Guid.TryParse(value, out var id) ? id : Guid.Empty;
+    }
+
     private ActionResult MapError(Error error) => error.ErrorType switch
     {
+        ErrorType.Unauthorized => Unauthorized(error.Message),
         ErrorType.NotFound => NotFound(error.Message),
         ErrorType.Validation => BadRequest(error.Message),
         ErrorType.BusinessRule => UnprocessableEntity(error.Message),

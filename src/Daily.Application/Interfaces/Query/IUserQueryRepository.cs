@@ -10,4 +10,5 @@ public interface IUserQueryRepository
     Task<Result<UserResponse>> GetByLogin(string login, CancellationToken token);
     Task<Result<List<UserResponse>>> GetAll(CancellationToken token);
     Task<Result<User>> GetForUpdate(Guid id, CancellationToken token);
+    Task<Result<User>> GetForUpdateByLogin(string login, CancellationToken token);
 }

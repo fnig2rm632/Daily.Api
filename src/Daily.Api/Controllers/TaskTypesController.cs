@@ -6,11 +6,13 @@ using Daily.Application.CQRS.Queries.TaskType.GetTaskType;
 using Daily.Application.CQRS.Queries.TaskType.GetTaskTypes;
 using Daily.Application.CQRS.Responses.TaskType;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Daily.Api.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/v1/task-types")]
 [Produces("application/json")]
 public class TaskTypesController(IMediator mediator) : BaseController

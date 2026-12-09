@@ -155,6 +155,43 @@ public class UserQueryRepository(NpgsqlConnection connection, ILogger<UserQueryR
         }
     }
 
+    public async Task<Result<User>> GetForUpdateByLogin(string login, CancellationToken token)
+    {
+        try
+        {
+            const string sql = @"select id, login, password
+                                 from main.users
+                                 where lower(login) = lower(@login)";
+
+            var command = new CommandDefinition(sql, new { login }, cancellationToken: token);
+
+            var row = await connection.QuerySingleOrDefaultAsync<UserRow>(command);
+
+            if (row is null)
+                return Error.User.UserNotFound;
+
+            return User.Create(row.Id, row.Login, row.Password);
+        }
+        catch (NpgsqlException exception)
+        {
+            logger.LogError(exception, "Failed to load user by login {Login} for update", login);
+
+            return Error.Database.ConnectionFailed;
+        }
+        catch (TimeoutException exception)
+        {
+            logger.LogError(exception, "Timeout while loading user by login {Login} for update", login);
+
+            return Error.Database.TimeoutGateway;
+        }
+        catch (Exception exception)
+        {
+            logger.LogError(exception, "Unexpected error while loading user by login {Login} for update", login);
+
+            return Error.Database.InternalServer;
+        }
+    }
+
     private sealed class UserRow
     {
         public Guid Id { get; init; }

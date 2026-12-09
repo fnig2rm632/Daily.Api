@@ -11,6 +11,7 @@ public record Error(string Message, ErrorType ErrorType)
     private static Error Internal(string message = "Something went wrong") => new(message, ErrorType.Internal);
     private static Error Unavailable(string message = "Service Unavailable") => new(message, ErrorType.Unavailable);
     private static Error Timeout(string message = "Gateway Timeout") => new(message, ErrorType.Timeout);
+    private static Error Unauthorized(string message = "Unauthorized") => new(message, ErrorType.Unauthorized);
 
     public static class User
     {
@@ -20,6 +21,7 @@ public record Error(string Message, ErrorType ErrorType)
         public static Error EmptyPassword => Validation("User cannot have empty password");
         public static Error PasswordTooLong(int maxLength) => Validation($"Password cannot exceed {maxLength} characters");
         public static Error LoginExists => Conflict("User with this login already exists");
+        public static Error InvalidCredentials => Unauthorized("Invalid login or password");
         public static Error UserNotFound => NotFound("User not found");
     }
 
@@ -89,6 +91,7 @@ public enum ErrorType
 {
     None = 000,
     Validation = 400,
+    Unauthorized = 401,
     NotFound = 404,
     BusinessRule = 422,
     Conflict = 409,

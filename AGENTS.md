@@ -51,6 +51,16 @@ test/Daily.IntegrationTests  репозитории на Testcontainers
 Сущность задачи называется `HomeTask`, потому что `Task` конфликтует с `System.Threading.Tasks.Task`.
 Таблица при этом `tasks`. В Responses имена обычные: `TaskResponse`.
 
+## Аутентификация
+
+- Схема: HTTP Basic, без токенов и JWT. Клиент присылает `Authorization: Basic base64(login:password)` на каждый
+  запрос; сервер проверяет пару через `AuthenticateUserQuery` и bcrypt на каждом обращении.
+- Claims: `NameIdentifier` = uuid пользователя, `Name` = login. Текущий пользователь в контроллерах — `CurrentUserId()`.
+- `[Authorize]` стоит на `Users`, `TaskTypes`, `Tasks`. Открыты только `POST /auth/login` и в будущем `/health`.
+- `creatorId` при создании задачи и `completedBy` при завершении берутся из claims. В телах запросов их больше нет.
+- Пароль ходит по сети в base64 — это не шифрование. Допустимо только в локальной сети; при выходе наружу
+  обязателен HTTPS и замена схемы. Решение сознательное и временное.
+
 ## База
 
 - Схема `main`, журнал миграций DbUp — в `public.schemaversions`.
@@ -120,12 +130,14 @@ DoD: полный цикл задачи через API, `complete_at` и `comple
 
 DoD: `GET /users/{id}/calendar?from&to` отдаёт дни с флагом выходного, исключения перекрывают цикл.
 
-### Фаза 4 — аутентификация (после решения)
+### Фаза 4 — аутентификация
 
-- [ ] хеширование пароля (BCrypt.Net-Next), PasswordHasher в Infrastructure
-- [ ] LoginCommand, токен JWT (HS256, 2 пользователя), claims: sub, login
-- [ ] JwtBearer в `AddApi`, `[Authorize]` на всех контроллерах кроме auth и health
-- [ ] текущий пользователь из claims, а не из тела запроса
+- [x] хеширование пароля (BCrypt.Net-Next), `BcryptPasswordHasher` в Infrastructure
+- [x] `AuthenticateUserQuery` + handler, единая ошибка «Invalid login or password» без раскрытия существования логина
+- [x] `BasicAuthenticationHandler`, `AddAuthentication`/`AddAuthorization`, `[Authorize]` на контроллерах
+- [x] `POST /api/v1/auth/login` и `GET /api/v1/auth/me`
+- [x] `creatorId` и `completedBy` из claims, из контрактов убраны
+- [ ] замена схемы на нормальную (токены или cookie) — отдельной задачей, когда пользователь решит
 
 ### Фаза 5 — финансы
 

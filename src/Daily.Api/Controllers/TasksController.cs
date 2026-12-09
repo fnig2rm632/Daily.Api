@@ -13,11 +13,13 @@ using Daily.Application.CQRS.Responses.Common;
 using Daily.Application.CQRS.Responses.Tasks;
 using Daily.Domain.Entities;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Daily.Api.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/v1/tasks")]
 [Produces("application/json")]
 public class TasksController(IMediator mediator) : BaseController
@@ -101,7 +103,7 @@ public class TasksController(IMediator mediator) : BaseController
         var command = new CreateTaskCommand(
             request.TaskTypeId,
             request.PerformerId,
-            request.CreatorId,
+            CurrentUserId(),
             request.Priority,
             request.Complexity,
             request.DueDate,
@@ -179,9 +181,9 @@ public class TasksController(IMediator mediator) : BaseController
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-    public async Task<ActionResult> CompleteTaskAsync(long id, CompleteTaskRequest request, CancellationToken token = default)
+    public async Task<ActionResult> CompleteTaskAsync(long id, CancellationToken token = default)
     {
-        var response = await mediator.Send(new CompleteTaskCommand(id, request.CompletedBy), token);
+        var response = await mediator.Send(new CompleteTaskCommand(id, CurrentUserId()), token);
 
         return response.IsSuccess ? NoContent() : HandleResult(response);
     }
