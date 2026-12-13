@@ -258,8 +258,11 @@ DoD: `GET /users/{id}/calendar?from&to` отдаёт дни с флагом вы
 
 ## Прод
 
-Сервер: Jino VPS, Ubuntu 24.04, OpenVZ, 1 vCPU / 1.5 GB, IP 81.177.141.101, ssh на порту 49291.
+Сервер: Jino VPS, Ubuntu 24.04, OpenVZ, 1 vCPU / 1.5 GB, IP 81.177.141.101, ssh на порту 22.
 Деплой живёт в `/srv/daily`.
+
+Внимание: адрес `340492cce025.vps.myjino.ru` с портом `49291` — это гейтвей Jino, он вёл к тому же серверу,
+но пара «81.177.141.101 + 49291» невозможна (connection refused). Пайплайн ходит по `81.177.141.101:22`.
 
 ```
 /srv/daily/compose.yaml    postgres + api, оба в network_mode: host

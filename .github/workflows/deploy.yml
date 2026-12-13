@@ -11,7 +11,7 @@ concurrency:
 
 env:
   VPS_HOST: 81.177.141.101
-  VPS_PORT: 49291
+  VPS_PORT: 22
 
 jobs:
   build-and-test:
