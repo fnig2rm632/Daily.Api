@@ -256,6 +256,51 @@ DoD: `GET /users/{id}/calendar?from&to` отдаёт дни с флагом вы
   (например `vite` на 5174), так не пробивается — ему нужен `networking.firewall.allowedTCPPorts`
   и `nixos-rebuild switch`. Поэтому наружу выставлен именно контейнер с nginx, а не дев-сервер.
 
+## Прод
+
+Сервер: Jino VPS, Ubuntu 24.04, OpenVZ, 1 vCPU / 1.5 GB, IP 81.177.141.101, ssh на порту 49291.
+Деплой живёт в `/srv/daily`.
+
+```
+/srv/daily/compose.yaml    postgres + api, оба в network_mode: host
+/srv/daily/.env            POSTGRES_*, API_IMAGE (права 600)
+/srv/daily/deploy.sh       переключить тег образа, проверить /health, откатить при провале
+/srv/daily/deploy-web.sh   разложить статику из /tmp/qyru-dist в /var/www/qyru с бэкапом
+/srv/daily/backups         точка монтирования для дампов
+/var/www/qyru              статика клиента, раздаётся nginx с хоста
+```
+
+- nginx стоит на хосте (пакет Ubuntu), терминирует TLS сертификатом из `/etc/letsencrypt`, раздаёт статику
+  и проксирует `/api/` и `/health` на `127.0.0.1:5080`.
+- API слушает `127.0.0.1:5080`, база `127.0.0.1:5432`. Наружу открыты только 80 и 443.
+- `network_mode: host` обязателен: ядро Jino не умеет nft-DNAT, поэтому встроенный DNS Docker
+  (`127.0.0.11`) не отвечает и контейнеры не видят друг друга по именам сервисов.
+- Docker заработал только после `update-alternatives --set iptables /usr/sbin/iptables-nft`.
+- 443 снаружи терминирует фронтенд Jino и присылает HTTP на :80. Если в панели выключить их SSL-проксирование,
+  сертификат станет нашим (тот же `fullchain.pem`) — тогда `X-Forwarded-Proto` перестаёт врать.
+- Бэкапы: `/usr/local/bin/daily-backup.sh`, таймер ежедневно, хранится 14 дней, копия уезжает offsite.
+
+## CI/CD
+
+GitHub Actions, два workflow в каждом репозитории.
+
+```
+Daily.Api/.github/workflows/ci.yml      push и PR: restore, build, тесты, артефакт trx
+Daily.Api/.github/workflows/deploy.yml  push в main: тесты, сборка образа, ship по ssh, deploy.sh
+daily-client/.github/workflows/ci.yml   push и PR: npm ci, build, артефакт dist
+daily-client/.github/workflows/deploy.yml push в main: build, rsync в /tmp/qyru-dist, deploy-web.sh
+```
+
+- Образ доставляется без registry: `docker save | gzip | ssh 'gunzip | docker load'`. Секретов меньше,
+  зависимость от GHCR не нужна.
+- Секреты репозитория: `VPS_HOST`, `VPS_PORT`, `VPS_SSH_KEY` (отдельный ключ, публичная часть в
+  `/root/.ssh/authorized_keys` на сервере).
+- Деплой идемпотентен: тег = первые 12 символов коммита. Откат — `deploy.sh --rollback` (берёт
+  `.previous-tag`) или Re-run предыдущего успешного запуска.
+- Проверка после выката — `GET /health`: он открытый, дергает `select 1` в базе и отдаёт 503, если база
+  недоступна. Если health не поднялся за 60 секунд, `deploy.sh` сам возвращает предыдущий тег.
+- Environment `production` в настройках репозитория позволяет требовать ручного подтверждения перед деплоем.
+
 ## Команды
 
 ```

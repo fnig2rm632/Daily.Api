@@ -1,0 +1,65 @@
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-api
+  cancel-in-progress: false
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: cache nuget
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ hashFiles('**/*.csproj', '**/Directory.Packages.props') }}
+          restore-keys: nuget-
+
+      - run: dotnet restore Daily.Api.slnx
+      - run: dotnet build Daily.Api.slnx --no-restore -c Release
+      - run: dotnet test Daily.Api.slnx --no-build -c Release
+
+  deploy:
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: setup ssh
+        run: |
+          mkdir -p ~/.ssh
+          install -m 600 /dev/null ~/.ssh/id_ed25519
+          echo "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/id_ed25519
+          ssh-keyscan -p ${{ secrets.VPS_PORT }} -H ${{ secrets.VPS_HOST }} >> ~/.ssh/known_hosts
+
+      - name: build image
+        run: |
+          TAG="${GITHUB_SHA::12}"
+          docker build -t "daily-api:$TAG" -f src/Daily.Api/Dockerfile .
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+
+      - name: ship image
+        run: |
+          docker save "daily-api:$TAG" | gzip -1 | \
+            ssh -p ${{ secrets.VPS_PORT }} root@${{ secrets.VPS_HOST }} 'gunzip | docker load'
+
+      - name: switch and verify
+        run: |
+          ssh -p ${{ secrets.VPS_PORT }} root@${{ secrets.VPS_HOST }} "/srv/daily/deploy.sh $TAG"
+
+      - name: rollback on failure
+        if: failure()
+        run: |
+          ssh -p ${{ secrets.VPS_PORT }} root@${{ secrets.VPS_HOST }} "/srv/daily/deploy.sh --rollback"
