@@ -281,6 +281,9 @@ DoD: `GET /users/{id}/calendar?from&to` отдаёт дни с флагом вы
 - `network_mode: host` обязателен: ядро Jino не умеет nft-DNAT, поэтому встроенный DNS Docker
   (`127.0.0.11`) не отвечает и контейнеры не видят друг друга по именам сервисов.
 - Docker заработал только после `update-alternatives --set iptables /usr/sbin/iptables-nft`.
+- IPv6 на сервере выключен (`/etc/sysctl.d/99-disable-ipv6.conf`): Jino выдаёт IPv6-адрес, но внешний
+  маршрут по нему висит, из-за чего apt и `docker pull` вставали на нуле. Лечится только отключением,
+  все сервисы работают по IPv4.
 - 443 снаружи терминирует фронтенд Jino и присылает HTTP на :80. Если в панели выключить их SSL-проксирование,
   сертификат станет нашим (тот же `fullchain.pem`) — тогда `X-Forwarded-Proto` перестаёт врать.
 - Бэкапы: `/usr/local/bin/daily-backup.sh`, таймер ежедневно, хранится 14 дней, копия уезжает offsite.
