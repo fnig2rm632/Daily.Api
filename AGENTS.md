@@ -293,8 +293,8 @@ daily-client/.github/workflows/deploy.yml push в main: build, rsync в /tmp/qyr
 
 - Образ доставляется без registry: `docker save | gzip | ssh 'gunzip | docker load'`. Секретов меньше,
   зависимость от GHCR не нужна.
-- Секреты репозитория: `VPS_HOST`, `VPS_PORT`, `VPS_SSH_KEY` (отдельный ключ, публичная часть в
-  `/root/.ssh/authorized_keys` на сервере).
+- Секрет репозитория один: `DAILY_KEY` — приватный SSH-ключ деплоя, публичная часть в
+  `/root/.ssh/authorized_keys` на сервере. Адрес и порт сервера не секрет и прописаны в `env:` workflow.
 - Деплой идемпотентен: тег = первые 12 символов коммита. Откат — `deploy.sh --rollback` (берёт
   `.previous-tag`) или Re-run предыдущего успешного запуска.
 - Проверка после выката — `GET /health`: он открытый, дергает `select 1` в базе и отдаёт 503, если база

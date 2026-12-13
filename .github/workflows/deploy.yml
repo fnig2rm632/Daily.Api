@@ -9,6 +9,10 @@ concurrency:
   group: deploy-api
   cancel-in-progress: false
 
+env:
+  VPS_HOST: 81.177.141.101
+  VPS_PORT: 49291
+
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
@@ -37,12 +41,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: check secret
+        run: |
+          if [ -z "${{ secrets.DAILY_KEY }}" ]; then
+            echo "secret DAILY_KEY is empty: Settings - Secrets and variables - Actions"
+            exit 1
+          fi
+
       - name: setup ssh
         run: |
           mkdir -p ~/.ssh
           install -m 600 /dev/null ~/.ssh/id_ed25519
-          echo "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/id_ed25519
-          ssh-keyscan -p ${{ secrets.VPS_PORT }} -H ${{ secrets.VPS_HOST }} >> ~/.ssh/known_hosts
+          printf '%s\n' "${{ secrets.DAILY_KEY }}" > ~/.ssh/id_ed25519
+          ssh-keygen -l -f ~/.ssh/id_ed25519
+          ssh-keyscan -p "$VPS_PORT" -H "$VPS_HOST" >> ~/.ssh/known_hosts
 
       - name: build image
         run: |
@@ -53,13 +65,18 @@ jobs:
       - name: ship image
         run: |
           docker save "daily-api:$TAG" | gzip -1 | \
-            ssh -p ${{ secrets.VPS_PORT }} root@${{ secrets.VPS_HOST }} 'gunzip | docker load'
+            ssh -p "$VPS_PORT" "root@$VPS_HOST" 'gunzip | docker load'
 
       - name: switch and verify
         run: |
-          ssh -p ${{ secrets.VPS_PORT }} root@${{ secrets.VPS_HOST }} "/srv/daily/deploy.sh $TAG"
+          ssh -p "$VPS_PORT" "root@$VPS_HOST" "/srv/daily/deploy.sh $TAG"
+
+      - name: verify from outside
+        run: |
+          sleep 2
+          curl -fsS "https://qyru.ru/health"
 
       - name: rollback on failure
         if: failure()
         run: |
-          ssh -p ${{ secrets.VPS_PORT }} root@${{ secrets.VPS_HOST }} "/srv/daily/deploy.sh --rollback"
+          ssh -p "$VPS_PORT" "root@$VPS_HOST" "/srv/daily/deploy.sh --rollback"
