@@ -10,8 +10,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  VPS_HOST: 81.177.141.101
-  VPS_PORT: 22
+  VPS_HOST: 340492cce025.vps.myjino.ru
+  VPS_PORT: 49291
 
 jobs:
   build-and-test:
@@ -54,7 +54,9 @@ jobs:
           install -m 600 /dev/null ~/.ssh/id_ed25519
           printf '%s\n' "${{ secrets.DAILY_KEY }}" > ~/.ssh/id_ed25519
           ssh-keygen -l -f ~/.ssh/id_ed25519
-          ssh-keyscan -p "$VPS_PORT" -H "$VPS_HOST" >> ~/.ssh/known_hosts
+          echo "[$VPS_HOST]:$VPS_PORT ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM27UaIszFIYAWNbkJ719GaIiWl8/TMbgp52csytwoah" > ~/.ssh/known_hosts
+          (ssh-keyscan -p "$VPS_PORT" -H "$VPS_HOST" >> ~/.ssh/known_hosts 2>/dev/null) || echo "keyscan skipped, using pinned host key"
+          timeout 15 bash -c "exec 3<>/dev/tcp/$VPS_HOST/$VPS_PORT" && echo "tcp ok" || { echo "tcp FAILED $VPS_HOST:$VPS_PORT"; exit 1; }
 
       - name: build image
         run: |
