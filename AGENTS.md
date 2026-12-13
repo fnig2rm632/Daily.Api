@@ -290,20 +290,25 @@ DoD: `GET /users/{id}/calendar?from&to` отдаёт дни с флагом вы
 GitHub Actions, два workflow в каждом репозитории.
 
 ```
-Daily.Api/.github/workflows/ci.yml      push и PR: restore, build, тесты, артефакт trx
-Daily.Api/.github/workflows/deploy.yml  push в main: тесты, сборка образа, ship по ssh, deploy.sh
-daily-client/.github/workflows/ci.yml   push и PR: npm ci, build, артефакт dist
+Daily.Api/.github/workflows/ci.yml       push и PR: restore, build, тесты, артефакт trx
+Daily.Api/.github/workflows/deploy.yml   push в main: тесты, сборка образа, push в GHCR, deploy.sh по ssh
+daily-client/.github/workflows/ci.yml    push и PR: npm ci, build, артефакт dist
 daily-client/.github/workflows/deploy.yml push в main: build, rsync в /tmp/qyru-dist, deploy-web.sh
 ```
 
-- Образ доставляется без registry: `docker save | gzip | ssh 'gunzip | docker load'`. Секретов меньше,
-  зависимость от GHCR не нужна.
+- Образ публикуется в `ghcr.io/fnig2rm632/daily-api` с тегом из первых 12 символов коммита. Сервер его
+  тянет сам. Почему не ssh-передача: GitHub-раннер отдаёт на Jino ~130 KB/s (образ ехал 10+ минут),
+  а из GHCR сервер качает ~7 MB/s, деплой занимает секунды.
+- Пакет в GHCR должен быть публичным, иначе `docker pull` на сервере получает unauthorized. Секретов
+  в образе нет, всё приходит через env.
 - Секрет репозитория один: `DAILY_KEY` — приватный SSH-ключ деплоя, публичная часть в
   `/root/.ssh/authorized_keys` на сервере. Адрес и порт сервера не секрет и прописаны в `env:` workflow.
-- Деплой идемпотентен: тег = первые 12 символов коммита. Откат — `deploy.sh --rollback` (берёт
-  `.previous-tag`) или Re-run предыдущего успешного запуска.
-- Проверка после выката — `GET /health`: он открытый, дергает `select 1` в базе и отдаёт 503, если база
-  недоступна. Если health не поднялся за 60 секунд, `deploy.sh` сам возвращает предыдущий тег.
+- Публичный ключ хоста закреплён в `known_hosts` прямо в workflow: `ssh-keyscan` с раннера GitHub
+  не всегда проходит, а закреплённый ключ надёжнее и быстрее.
+- Деплой идемпотентен: `deploy.sh <image-ref>` тянет образ, переключает `.env`, поднимает контейнер
+  и ждёт `/health`. Откат — `deploy.sh --rollback` (берёт `.previous-image`) или Re-run предыдущего запуска.
+- Проверка после выката — `GET /health`: открытый, дергает `select 1` в базе и отдаёт 503, если база
+  недоступна. Если health не поднялся за 60 секунд, `deploy.sh` сам возвращает предыдущий образ.
 - Environment `production` в настройках репозитория позволяет требовать ручного подтверждения перед деплоем.
 
 ## Команды

@@ -12,6 +12,7 @@ concurrency:
 env:
   VPS_HOST: 340492cce025.vps.myjino.ru
   VPS_PORT: 49291
+  IMAGE: ghcr.io/fnig2rm632/daily-api
 
 jobs:
   build-and-test:
@@ -38,6 +39,9 @@ jobs:
     needs: build-and-test
     runs-on: ubuntu-latest
     environment: production
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@v4
 
@@ -55,23 +59,20 @@ jobs:
           printf '%s\n' "${{ secrets.DAILY_KEY }}" > ~/.ssh/id_ed25519
           ssh-keygen -l -f ~/.ssh/id_ed25519
           echo "[$VPS_HOST]:$VPS_PORT ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM27UaIszFIYAWNbkJ719GaIiWl8/TMbgp52csytwoah" > ~/.ssh/known_hosts
-          (ssh-keyscan -p "$VPS_PORT" -H "$VPS_HOST" >> ~/.ssh/known_hosts 2>/dev/null) || echo "keyscan skipped, using pinned host key"
+          (ssh-keyscan -p "$VPS_PORT" -H "$VPS_HOST" >> ~/.ssh/known_hosts 2>/dev/null) || echo "keyscan skipped"
           timeout 15 bash -c "exec 3<>/dev/tcp/$VPS_HOST/$VPS_PORT" && echo "tcp ok" || { echo "tcp FAILED $VPS_HOST:$VPS_PORT"; exit 1; }
 
-      - name: build image
+      - name: build and push image
         run: |
           TAG="${GITHUB_SHA::12}"
-          docker build -t "daily-api:$TAG" -f src/Daily.Api/Dockerfile .
-          echo "TAG=$TAG" >> "$GITHUB_ENV"
-
-      - name: ship image
-        run: |
-          docker save "daily-api:$TAG" | gzip -1 | \
-            ssh -p "$VPS_PORT" "root@$VPS_HOST" 'gunzip | docker load'
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker build -t "$IMAGE:$TAG" -f src/Daily.Api/Dockerfile .
+          docker push "$IMAGE:$TAG"
+          echo "REF=$IMAGE:$TAG" >> "$GITHUB_ENV"
 
       - name: switch and verify
         run: |
-          ssh -p "$VPS_PORT" "root@$VPS_HOST" "/srv/daily/deploy.sh $TAG"
+          ssh -p "$VPS_PORT" "root@$VPS_HOST" "/srv/daily/deploy.sh $REF"
 
       - name: verify from outside
         run: |
