@@ -14,6 +14,7 @@ public class TaskResponse
     public short Priority { get; private set; }
     public short Complexity { get; private set; }
     public string? Description { get; private set; }
+    public DateTime CreatedAt { get; private set; }
     public DateTime? CompleteAt { get; private set; }
     public Guid? CompletedBy { get; private set; }
 }

@@ -21,7 +21,8 @@ public class TaskCommandRepository(NpgsqlConnection connection, ILogger<TaskComm
                                                        due_date,
                                                        priority,
                                                        complexity,
-                                                       description)
+                                                       description,
+                                                       created_at)
                                values (@taskTypeId,
                                        @statusId,
                                        @performerId::uuid,
@@ -29,7 +30,8 @@ public class TaskCommandRepository(NpgsqlConnection connection, ILogger<TaskComm
                                        @dueDate,
                                        @priority,
                                        @complexity,
-                                       @description)
+                                       @description,
+                                       @createdAt)
                                returning id
                                """;
 
@@ -42,6 +44,7 @@ public class TaskCommandRepository(NpgsqlConnection connection, ILogger<TaskComm
             parameters.Add("priority", task.Priority);
             parameters.Add("complexity", task.Complexity);
             parameters.Add("description", task.Description);
+            parameters.Add("createdAt", task.CreatedAt);
 
             var command = new CommandDefinition(sql, parameters, cancellationToken: token);
 

@@ -24,6 +24,7 @@ public class TaskQueryRepository(NpgsqlConnection connection, ILogger<TaskQueryR
                                          t.priority,
                                          t.complexity,
                                          t.description,
+                                         t.created_at        as "CreatedAt",
                                          t.complete_at       as "CompleteAt",
                                          t.completed_by      as "CompletedBy"
                                          """;
@@ -147,6 +148,7 @@ public class TaskQueryRepository(NpgsqlConnection connection, ILogger<TaskQueryR
                                       priority,
                                       complexity,
                                       description,
+                                      created_at        as "CreatedAt",
                                       complete_at       as "CompleteAt",
                                       completed_by      as "CompletedBy"
                                from main.tasks
@@ -170,6 +172,7 @@ public class TaskQueryRepository(NpgsqlConnection connection, ILogger<TaskQueryR
                 row.Complexity,
                 row.DueDate,
                 row.Description,
+                row.CreatedAt,
                 row.CompleteAt,
                 row.CompletedBy);
         }
@@ -299,6 +302,7 @@ public class TaskQueryRepository(NpgsqlConnection connection, ILogger<TaskQueryR
         public short Priority { get; init; }
         public short Complexity { get; init; }
         public string? Description { get; init; }
+        public DateTime CreatedAt { get; init; }
         public DateTime? CompleteAt { get; init; }
         public Guid? CompletedBy { get; init; }
     }

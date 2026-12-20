@@ -18,6 +18,7 @@ public sealed class HomeTask : Entity<long>
     public short Priority { get; private set; }
     public short Complexity { get; private set; }
     public string? Description { get; private set; }
+    public DateTime CreatedAt { get; private set; }
     public DateTime? CompleteAt { get; private set; }
     public Guid? CompletedBy { get; private set; }
 
@@ -31,6 +32,7 @@ public sealed class HomeTask : Entity<long>
         short complexity,
         DateOnly? dueDate,
         string? description,
+        DateTime createdAt,
         DateTime? completeAt,
         Guid? completedBy) : base(id)
     {
@@ -42,6 +44,7 @@ public sealed class HomeTask : Entity<long>
         Complexity = complexity;
         DueDate = dueDate;
         Description = description;
+        CreatedAt = createdAt;
         CompleteAt = completeAt;
         CompletedBy = completedBy;
     }
@@ -72,6 +75,7 @@ public sealed class HomeTask : Entity<long>
             complexity,
             dueDate,
             description,
+            DateTime.UtcNow,
             null,
             null);
     }
@@ -86,6 +90,7 @@ public sealed class HomeTask : Entity<long>
         short complexity,
         DateOnly? dueDate,
         string? description,
+        DateTime createdAt,
         DateTime? completeAt,
         Guid? completedBy)
     {
@@ -107,6 +112,7 @@ public sealed class HomeTask : Entity<long>
             complexity,
             dueDate,
             description,
+            createdAt,
             completeAt,
             completedBy);
     }
