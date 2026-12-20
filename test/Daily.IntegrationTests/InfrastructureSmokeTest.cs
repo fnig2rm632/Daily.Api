@@ -17,6 +17,6 @@ public class InfrastructureSmokeTest(TestInfrastructureFixture fixture)
             "select table_name from information_schema.tables where table_schema = 'main'")).ToList();
 
         Assert.Equal(new[] { "new", "in-progress", "complete", "frozen" }, statuses);
-        Assert.Equal(12, tables.Count);
+        Assert.Equal(14, tables.Count);
     }
 }

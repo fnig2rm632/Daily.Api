@@ -68,6 +68,33 @@ public record Error(string Message, ErrorType ErrorType)
         public static Error NoteTooLong(int maxLength) => Validation($"Exception note cannot exceed {maxLength} characters");
     }
 
+    public static class EventType
+    {
+        public static Error EmptyId => Validation("Event type cannot have empty id");
+        public static Error EmptyTitle => Validation("Event type cannot have empty title");
+        public static Error TitleTooLong(int maxLength) => Validation($"Event type title cannot exceed {maxLength} characters");
+        public static Error EmptySymbol => Validation("Event type cannot have empty symbol");
+        public static Error SymbolTooLong(int maxLength) => Validation($"Event type symbol cannot exceed {maxLength} characters");
+        public static Error TitleExists => Conflict("Event type with this title already exists");
+        public static Error InUse => Conflict("Event type is used by events");
+        public static Error EventTypeNotFound => NotFound("Event type not found");
+    }
+
+    public static class Event
+    {
+        public static Error EmptyId => Validation("Event cannot have empty id");
+        public static Error EmptyEventTypeId => Validation("Event cannot have empty event type id");
+        public static Error EmptyUserId => Validation("Event cannot have empty user id");
+        public static Error EmptyStartDate => Validation("Event start date is required");
+        public static Error IntervalOutOfRange => Validation("Repeat interval must be between 1 and 60");
+        public static Error EndBeforeStart => Validation("End date cannot be before start date");
+        public static Error TitleTooLong(int maxLength) => Validation($"Event title cannot exceed {maxLength} characters");
+        public static Error NoteTooLong(int maxLength) => Validation($"Event note cannot exceed {maxLength} characters");
+        public static Error AmountOutOfRange => Validation("Event amount must be greater than zero");
+        public static Error ExpenseBindingInvalid => Validation("Amount and expense type must be filled together");
+        public static Error EventNotFound => NotFound("Event not found");
+    }
+
     public static class Common
     {
         public static Error InvalidPage => Validation("Page must be greater than zero");

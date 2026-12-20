@@ -1,4 +1,5 @@
 using Daily.Application.CQRS.Responses.Finance;
+using Daily.Application.Interfaces.Command;
 using Daily.Application.Interfaces.Query;
 using Daily.Domain.Common;
 using MediatR;
@@ -6,7 +7,10 @@ using Microsoft.Extensions.Logging;
 
 namespace Daily.Application.CQRS.Queries.Finance.GetSummary;
 
-public class GetFinanceSummaryQueryHandler(IExpenseQueryRepository repository, ILogger<GetFinanceSummaryQueryHandler> logger)
+public class GetFinanceSummaryQueryHandler(
+    IExpenseQueryRepository repository,
+    IEventCommandRepository eventCommandRepository,
+    ILogger<GetFinanceSummaryQueryHandler> logger)
     : IRequestHandler<GetFinanceSummaryQuery, Result<SummaryResponse>>
 {
     private const int MaxPeriodDays = 366;
@@ -36,6 +40,12 @@ public class GetFinanceSummaryQueryHandler(IExpenseQueryRepository repository, I
 
             return Error.Finance.InvalidKind(request.Kind);
         }
+
+        if (kind == "expense")
+            await eventCommandRepository.MaterializeDueExpenses(
+                null,
+                DateOnly.FromDateTime(DateTime.UtcNow),
+                token);
 
         var summary = await repository.GetSummary(request.From, request.To, groupBy, kind, token);
 

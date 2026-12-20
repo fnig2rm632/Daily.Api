@@ -29,6 +29,8 @@ public static class DependencyInjection
         services.AddScoped<IAccountTypeQueryRepository, AccountTypeQueryRepository>();
         services.AddScoped<IPayDayQueryRepository, PayDayQueryRepository>();
         services.AddScoped<IStatsQueryRepository, StatsQueryRepository>();
+        services.AddScoped<IEventTypeQueryRepository, EventTypeQueryRepository>();
+        services.AddScoped<IEventQueryRepository, EventQueryRepository>();
         services.AddScoped<IUserCommandRepository, UserCommandRepository>();
         services.AddScoped<ITaskTypeCommandRepository, TaskTypeCommandRepository>();
         services.AddScoped<ITaskCommandRepository, TaskCommandRepository>();
@@ -39,6 +41,8 @@ public static class DependencyInjection
         services.AddScoped<IEarningCommandRepository, EarningCommandRepository>();
         services.AddScoped<IAccountTypeCommandRepository, AccountTypeCommandRepository>();
         services.AddScoped<IPayDayCommandRepository, PayDayCommandRepository>();
+        services.AddScoped<IEventTypeCommandRepository, EventTypeCommandRepository>();
+        services.AddScoped<IEventCommandRepository, EventCommandRepository>();
 
         services.AddSingleton<IPasswordHasher, BcryptPasswordHasher>();
 
